@@ -1,425 +1,457 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-HK">
 <head>
     <meta charset="UTF-8">
-    <title>大華帝國 - 宣政殿理政系統</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>天命最高 · 聖駕臨朝 宣政殿</title>
     <style>
-        /* ==========================================================================
-           0. 👑 載入與登基畫面
-           ========================================================================== */
-        #loading-screen {
-            position: fixed;
-            top: 0; left: 0; width: 100vw; height: 100vh;
-            background-image: url('images/bg_loading_screen.jpg'); 
-            background-size: cover; background-position: center center; background-repeat: no-repeat;
-            background-color: #0b0705;
-            z-index: 9999; 
-            display: flex; flex-direction: column; justify-content: center; align-items: center;
-            transition: opacity 0.5s ease, visibility 0.5s ease;
-            visibility: visible;
+        :root {
+            --bg-dark: #0f0a06;
+            --stage-bg: #1c120c; 
+            --accent-gold: #e5b842;
+            --soft-gold: #a68442;
+            --bright-gold: #fff0a3;
+            --imperial-gold: #ffd700; 
+            --text-main: #fcf8ee;
+            --paper-texture: radial-gradient(rgba(0,0,0,0.04) 1px, transparent 0), repeating-linear-gradient(45deg, rgba(0,0,0,0.01) 1px, rgba(0,0,0,0.01) 1px, transparent 1px, transparent 3px);
         }
-
-        .loading-text {
-            font-size: 26px; color: #ffeba7; font-weight: bold; letter-spacing: 3px; margin-bottom: 30px;
-            text-shadow: 0 4px 10px rgba(0, 0, 0, 0.95);
-            font-family: "KaiTi", "DFKai-SB", "BiauKai", serif;
+        
+        * { box-sizing: border-box; user-select: none; font-family: "DFKai-SB", "BiauKai", "標楷體", "KaiTi", serif; }
+        body { background-color: var(--bg-dark); background-image: radial-gradient(circle at 50% 30%, #2a1b0e 0%, #050302 90%); color: var(--text-main); margin: 0; padding: 0; height: 100vh; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+        
+        /* 🌟 自動相容線上與本地背景 */
+        .game-stage { 
+            width: 1150px; 
+            height: 680px; 
+            background-image: url('images/bg_court_main.jpg'), url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1150'); /* 雙保險路徑 */
+            background-size: cover; 
+            background-position: center; 
+            border: 6px solid #1f130a; outline: 2px solid var(--soft-gold); 
+            box-shadow: 0 30px 70px rgba(0,0,0,1), inset 0 0 150px rgba(0,0,0,0.8); 
+            position: relative; overflow: hidden; padding: 20px; z-index: 1; 
         }
-
-        .btn-game-start {
-            width: 350px; height: 100px;
-            background-image: url('images/btn_game_start_normal.png');
+        
+        /* 🌟 HUD 頂部配置優化：無圖時自動呈現半透明古風底色 */
+        .top-hud { 
+            height: 85px; 
+            background: linear-gradient(to bottom, rgba(45, 29, 18, 0.95) 0%, rgba(21, 13, 6, 0.98) 100%); 
+            background-image: url('images/bg_hud_top.png');
             background-size: 100% 100%;
-            font-family: "KaiTi", "DFKai-SB", "BiauKai", serif; 
-            font-size: 28px; font-weight: bold; color: #ffeba7; letter-spacing: 6px;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
-            display: flex; justify-content: center; align-items: center; padding-bottom: 5px; box-sizing: border-box;
+            border: 2px solid var(--soft-gold); border-top: none;
+            padding: 8px 20px; 
+            display: flex; justify-content: space-between; align-items: center; 
+            margin: 0 auto 10px; 
+            width: 96%; 
+            position: relative; z-index: 500; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.9);
+            border-radius: 0 0 12px 12px;
         }
-        .btn-game-start:hover { background-image: url('images/btn_game_start_hover.png'); transform: scale(1.02); color: #ffffff; }
-        .btn-game-start:active { background-image: url('images/btn_game_start_click.png'); transform: scale(0.98) translateY(2px); }
-
-        /* ==========================================================================
-           1. 遊戲主舞台 Base Layout
-           ========================================================================== */
-        body {
-            margin: 0; padding: 0; background-color: #0b0705;
-            font-family: "KaiTi", "DFKai-SB", "BiauKai", serif; 
-            display: flex; justify-content: center; align-items: center; height: 100vh; color: #fff4d4; overflow: hidden;
-        }
-
-        .game-stage {
-            width: 1150px; height: 680px; position: relative;
-            background-image: url('images/bg_court_main.jpg'); background-size: 100% 100%; background-repeat: no-repeat; background-position: center;
-            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.95); overflow: hidden;
-        }
-
-        button { border: none; background-color: transparent; background-size: 100% 100%; background-repeat: no-repeat; cursor: pointer; outline: none; transition: all 0.15s ease; }
-
-        /* ==========================================================================
-           2. 頂部 HUD 狀態欄
-           ========================================================================== */
-        .top-hud {
-            position: absolute; top: 15px; left: 25px; width: 1100px; 
-            height: 105px; 
-            background-image: url('images/bg_hud_top.png'); background-size: 100% 100%;
-            display: flex; align-items: center; justify-content: space-around; padding: 15px 40px 0 40px; box-sizing: border-box; z-index: 50;
-        }
-
-        .stat-item { 
-            display: flex; flex-direction: column; align-items: flex-start; gap: 6px; 
-            margin-top: 5px; 
-        }
-         
-        .stat-text-group { 
-            font-size: 15px; font-weight: bold; color: #ffeba7; 
-            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.9); 
-            display: flex; align-items: center;
-            line-height: 1.4; 
-        }
-
-        .stat-text-group::before {
-            content: ""; display: inline-block; width: 22px; height: 22px; margin-right: 6px; background-size: contain; background-repeat: no-repeat; background-position: center; vertical-align: middle;
-        }
-        .stat-item.politics .stat-text-group::before    { background-image: url('images/icon_hud_politics.png'); }   
-        .stat-item.economy .stat-text-group::before     { background-image: url('images/icon_hud_economy.png'); }     
-        .stat-item.popularity .stat-text-group::before  { background-image: url('images/icon_hud_popularity.png'); }  
-        .stat-item.defense .stat-text-group::before     { background-image: url('images/icon_hud_defense.png'); }     
-        .stat-item.culture .stat-text-group::before     { background-image: url('images/icon_hud_culture.png'); }     
-        .stat-item.round .stat-text-group::before       { background-image: url('images/icon_hud_round.png'); }       
-
-        /* 👑 加回填充條外框與尺寸設定 */
-        .stat-bar-container { 
-            width: 180px; 
-            height: 24px; 
-            background-image: url('images/bg_hud_stat_bar.png'); 
-            background-size: 100% 100%; background-repeat: no-repeat;
-            padding: 4px 6px; box-sizing: border-box; 
-        }
-         
-        /* 👑 加回進度條顏色與動畫設定 */
-        .stat-bar-fill { 
-            height: 100%; 
-            background: linear-gradient(90deg, #d9383a 0%, #f3af2b 50%, #3ca85c 100%); 
-            border-radius: 2px; 
-            transition: width 0.4s cubic-bezier(0.25, 0.8, 0.25, 1); 
-        }
-         
-        .stat-item.round .stat-bar-container { display: none; }
-        .stat-item.round .stat-text-group { font-size: 17px; color: #ffffff; margin-top: 10px; }
-
-        /* ==========================================================================
-           3. 天子聖旨區塊 (左側)
-           ========================================================================= */
-        .emperor-section { position: absolute; top: 145px; left: 35px; width: 320px; display: flex; flex-direction: column; align-items: center; z-index: 40; }
-        .emperor-portrait-container { width: 120px; height: 120px; position: relative; margin-bottom: 15px; }
-        .emperor-avatar { width: 100%; height: 100%; border-radius: 50%; background-image: url('images/avatar_emperor_default.jpg'); background-size: 90% 90%; background-position: center; background-repeat: no-repeat; position: absolute; top: 0; left: 0; z-index: 41; }
-        .emperor-frame { width: 100%; height: 100%; background-image: url('images/frame_emperor_portrait.png'); background-size: 100% 100%; position: absolute; top: 0; left: 0; z-index: 42; pointer-events: none; }
-         
+        .hud-side { display: flex; gap: 10px; flex: 1; }
+        .hud-center { text-align: center; width: 140px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .game-title { font-size: 1.5rem; color: var(--bright-gold); letter-spacing: 8px; font-weight: bold; text-shadow: 3px 3px 4px #000, 0 0 10px var(--soft-gold); margin: 0; }
+        
+        .hud-box { flex: 1; background: linear-gradient(135deg, #24160c 0%, #120b06 100%); padding: 4px 8px; border: 1px solid var(--soft-gold); border-radius: 6px; box-shadow: inset 0 0 8px rgba(0,0,0,0.8); min-width: 90px; }
+        .hud-label { font-size: 0.75rem; margin-bottom: 3px; display: flex; justify-content: space-between; color: #eeddc5; font-weight: bold; text-shadow: 1px 1px 1px #000; }
+        .hud-bar { background: #2a180d; height: 8px; border: 1px solid #5c3a1a; border-radius: 4px; overflow: hidden; position: relative; }
+        .hud-fill { height: 100%; width: 50%; background: linear-gradient(to right, #b91c1c, #eab308, #16a34a); box-shadow: 0 0 4px var(--bright-gold); transition: width 0.6s cubic-bezier(0.1, 0.8, 0.1, 1); }
+        .round-tag { background: linear-gradient(to bottom, #a68442 0%, #4a3311 100%); border: 1px solid var(--bright-gold); padding: 5px 12px; font-size: 0.85rem; color: #fff; font-weight: bold; border-radius: 4px; box-shadow: 0 3px 6px rgba(0,0,0,0.5); white-space: nowrap; margin-left: 10px; }
+        
+        .court-meeting-container { display: flex; width: 100%; height: calc(100% - 95px); position: relative; z-index: 10; }
+        .emperor-side { width: 420px; height: 100%; position: relative; padding-right: 10px; }
+        
+        /* 天子下旨奏摺 */
         .emperor-requirement-box { 
-            width: 320px; height: 160px; 
-            background-image: url('images/bg_scroll_emperor.png'); 
-            background-size: 100% 100%; background-repeat: no-repeat; 
-            padding: 30px 32px; 
-            box-sizing: border-box; color: #3a2212; font-size: 14px; 
-            line-height: 1.6; font-weight: 600; 
+            position: relative; 
+            margin-top: 10px; 
+            width: 100%; 
+            min-height: 180px; 
+            background: var(--paper-texture), linear-gradient(to bottom, #fff6d6 0%, #f7e2a3 100%); 
+            background-image: url('images/bg_scroll_emperor.png');
+            background-size: 100% 100%;
+            border: 4px solid #b58938; outline: 2px solid #3d2511; padding: 25px 20px 18px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); z-index: 40; 
         }
-
-        /* ==========================================================================
-           4. 奏摺面板與御批蓋章
-           ========================================================================== */
-        .proposal-scroll-popup {
-            position: absolute; top: 145px; right: 35px; width: 700px; height: 220px;       
-            background-image: url('images/bg_scroll_proposal.png'); background-size: 100% 100%; background-repeat: no-repeat;
-            padding: 40px 110px 15px 110px; 
-            box-sizing: border-box; z-index: 45;
-            display: flex; flex-direction: column; justify-content: space-between;
+        .emperor-requirement-box::before { content: "👑 天子下旨"; position: absolute; top: -12px; left: 15px; background: #4a1a05; color: var(--bright-gold); font-size: 0.85rem; padding: 2px 12px; font-weight: bold; border: 1px solid var(--soft-gold); }
+        
+        .emperor-portrait { 
+            width: 90px; height: 90px; 
+            background-color: #24160c;
+            background-image: url('images/avatar_emperor_default.jpg'); 
+            background-size: cover; border-radius: 50%; border: 3px solid var(--imperial-gold); box-shadow: 0 0 15px var(--imperial-gold); margin: 0 auto 10px; display: block; z-index: 45; position: relative; 
         }
-
-        .proposal-text-container { 
-            width: 100%; color: #2b1a0f; text-align: left; 
-            transform: translateY(8px); 
-            box-sizing: border-box;
+        
+        .req-title { font-size: 1.15rem; font-weight: bold; color: #4a1a05; margin-bottom: 8px; border-bottom: 1px solid rgba(74,26,5,0.2); padding-bottom: 4px; text-align: center; }
+        .req-text { font-size: 1.05rem; line-height: 1.6; color: #2e1802; font-weight: bold; text-align: justify; }
+        
+        .chronicle-container-left { position: absolute; bottom: 35px; left: 35px; width: 180px; z-index: 100; }
+        .chronicle-anchor { background: linear-gradient(to bottom, #ebd197 0%, #a68442 100%); color: #1f1105; padding: 8px 12px; font-weight: bold; border: 2px solid #fff; border-radius: 4px; cursor: pointer; box-shadow: 0 6px 15px rgba(0,0,0,0.7); font-size: 0.9rem; width: 100%; text-align: center; display: block; }
+        .chronicle-popup-panel { width: 390px; height: 230px; background: rgba(29, 20, 12, 0.98); border: 3px solid var(--soft-gold); padding: 15px 20px; box-shadow: 0 20px 40px rgba(0,0,0,1); display: none; flex-direction: column; position: absolute; bottom: 50px; left: 0px; z-index: 110; }
+        .chronicle-popup-panel.show { display: flex; animation: flashPop 0.15s ease-out; }
+        .chronicle-title { font-size: 1.1rem; font-weight: bold; color: var(--bright-gold); margin-bottom: 8px; border-bottom: 1px solid #4a3116; padding-bottom: 4px; }
+        .chronicle-content { font-size: 0.9rem; line-height: 1.7; color: #e5dec9; overflow-y: auto; flex: 1; text-align: justify; white-space: pre-line; }
+        
+        .advisors-side { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding-left: 15px; position: relative; }
+        .three-advisors-floor { width: 100%; height: 320px; display: flex; justify-content: space-around; align-items: flex-end; gap: 15px; z-index: 10; padding-bottom: 25px; }
+        .advisor-slot { width: 200px; height: 260px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; }
+        
+        /* 大臣卡牌：沒圖片時用燙金框撐住 */
+        .advisor-card { 
+            width: 100%; height: 100%; 
+            background: rgba(17, 12, 8, 0.85); 
+            border: 3px solid #5c4227; border-radius: 12px; padding: 6px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; align-items: center; transition: all 0.25s cubic-bezier(0.1, 0.8, 0.2, 1); filter: drop-shadow(0 15px 20px rgba(0,0,0,0.9)); z-index: 15; position: relative; 
         }
-         
-        .proposal-text-container .title { font-size: 16px; font-weight: bold; color: #8a1f11; margin-bottom: 8px; }
-         
-        #proposal-content { 
-            font-size: 15px; font-weight: 600; line-height: 1.6; 
-            display: block; word-break: break-all; word-wrap: break-word;
-            color: #2b1a0f;
+        .card-jade-frame { width: 100%; flex: 1; border-radius: 8px; border: 3px solid #2d4733; background-color: #1a2e21; background-size: cover; background-position: center top; box-shadow: inset 0 0 15px rgba(0,0,0,0.8); position: relative; overflow: hidden; }
+        .advisor-slot.selected .advisor-card { border-color: var(--imperial-gold); box-shadow: 0 0 25px var(--imperial-gold); transform: translateY(-12px); background: rgba(30, 20, 10, 0.95); }
+        .advisor-card:hover { transform: translateY(-5px); filter: brightness(1.1); border-color: var(--accent-gold); }
+        .advisor-label { background: linear-gradient(to bottom, #3a2312 0%, #1d1007 100%); border: 1px solid var(--soft-gold); border-radius: 4px; padding: 3px 0; text-align: center; width: 100%; margin-top: 6px; z-index: 30; }
+        .label-role { font-size: 0.75rem; color: #c5b49e; }
+        .label-name { font-size: 1.05rem; color: var(--bright-gold); font-weight: bold; letter-spacing: 2px; }
+        
+        /* 奏摺彈窗 */
+        .proposal-scroll-popup { 
+            position: absolute; top: 10px; left: 15px; right: 0; height: 210px; 
+            background: var(--paper-texture), linear-gradient(to bottom, #fffef9 0%, #f7f0dc 100%); 
+            color: #221100; padding: 18px 25px; box-shadow: 0 15px 45px rgba(0,0,0,0.9); display: none; flex-direction: column; justify-content: space-between; z-index: 150; border-left: 12px solid #e6dfcb; border-right: 12px solid #e6dfcb; border-top: 4px solid var(--soft-gold); border-bottom: 4px solid var(--soft-gold); outline: 2px solid #2d1d12; 
         }
-
-        .action-confirm-btn {
-            width: 200px; height: 42px;
-            background-image: url('images/btn_approve_normal.png');
-            font-family: "KaiTi", "DFKai-SB", "BiauKai", serif; 
-            font-size: 18px; font-weight: bold; color: #ffe699; letter-spacing: 4px;
-            display: flex; justify-content: center; align-items: center; text-shadow: 1px 1px 2px #000; 
-            box-sizing: border-box; padding-bottom: 4px;
-            margin: 0 auto;
-            transform: translateY(-8px); 
-        }
-        .action-confirm-btn:hover { background-image: url('images/btn_approve_hover.png'); color: #ffffff; }
-        .action-confirm-btn:active { background-image: url('images/btn_approve_click.png'); transform: translateY(-8px) scale(0.98); }
-
-        .seal-stamp {
-            position: absolute; top: 35px; right: 120px; width: 100px; height: 100px;
-            background-image: url('images/seal_emperor_approval.png'); background-size: contain; background-repeat: no-repeat;
-            transform: rotate(-12deg) scale(2); opacity: 0; pointer-events: none; z-index: 46;
-            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-        .seal-stamp.stamped { opacity: 0.95; transform: rotate(-12deg) scale(1); }
-
-        /* ==========================================================================
-           5. 大臣卡牌選取區
-           ========================================================================== */
-        .advisors-container { position: absolute; top: 370px; right: 35px; width: 700px; display: flex; justify-content: space-between; z-index: 40; }
-        .advisor-slot { width: 210px; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
-        .advisor-card-wrapper { background-image: url('images/card_jade_slot.png'); background-size: 100% 100%; width: 180px; height: 234px; position: relative; border-radius: 6px; overflow: hidden; margin-bottom: 12px; transition: all 0.2s ease; box-shadow: 0 8px 15px rgba(0,0,0,0.5); }
-        .advisor-avatar-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2; }
-        .advisor-frame-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-image: url('images/card_advisor_frame_normal.png'); background-size: 100% 100%; z-index: 3; pointer-events: none; }
-        .advisor-slot:hover .advisor-card-wrapper, .advisor-slot.selected .advisor-card-wrapper { transform: translateY(-8px); box-shadow: 0 12px 25px rgba(243, 175, 43, 0.4); }
-        .advisor-slot:hover .advisor-frame-layer, .advisor-slot.selected .advisor-frame-layer { background-image: url('images/card_advisor_frame_hover.png'); }
-         
-        .advisor-label { 
-            font-size: 16px; font-weight: bold; color: #ffe699; text-shadow: 1px 2px 4px #000; 
-            margin-top: -14px; 
-            text-align: center;
-            line-height: 1.4;
-        }
-
-        /* ==========================================================================
-           6. 底部固定功能按鈕
-           ========================================================================== */
-        .chronicle-anchor {
-            position: absolute; bottom: 35px; left: 35px; width: 180px; height: 45px;
-            background-image: url('images/btn_chronicle_normal.png'); z-index: 50;
-            font-family: "KaiTi", "DFKai-SB", "BiauKai", serif; 
-            font-size: 16px; font-weight: bold; color: #ffeba7; letter-spacing: 2px;
-            display: flex; justify-content: center; align-items: center; text-shadow: 1px 1px 2px #000; padding-bottom: 2px;
-        }
-        .chronicle-anchor:hover { background-image: url('images/btn_chronicle_hover.png'); color: #fff; }
-        .chronicle-anchor:active { background-image: url('images/btn_chronicle_click.png'); transform: translateY(2px); }
-
-        /* ==========================================================================
-           7. 政策影響報告分析視窗系統
-           ========================================================================== */
-        .report-board-popup {
-            position: absolute; top: 100px; left: 245px; width: 660px; height: 500px;
-            background-image: url('images/bg_report_board.png'); background-size: 100% 100%;
-            z-index: 99; display: none; flex-direction: column; align-items: center; padding: 55px 60px 40px 60px; box-sizing: border-box;
-            box-shadow: 0 30px 70px rgba(0,0,0,0.9);
-            animation: popupFade 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        @keyframes popupFade { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
-
-        .report-title { font-family: "KaiTi", "DFKai-SB", "BiauKai", serif; font-size: 26px; font-weight: bold; color: #8a1f11; margin-bottom: 15px; letter-spacing: 2px; }
-        .report-summary { color: #2b1a0f; font-size: 15px; font-weight: bold; line-height: 1.6; text-align: center; margin-bottom: 25px; }
-         
-        .impact-list { width: 85%; background: rgba(43, 26, 15, 0.08); border-radius: 6px; padding: 15px; box-sizing: border-box; margin-bottom: 20px; }
-        .impact-item { display: flex; justify-content: space-between; font-size: 15px; font-weight: bold; color: #3a2212; margin: 8px 0; }
-        .impact-value.plus { color: #b82c16; } 
-        .impact-value.minus { color: #3ca85c; }
-
-        .btn-next-turn-confirm {
-            width: 250px; height: 60px; background-image: url('images/btn_next_turn_normal.png');
-            font-family: "KaiTi", "DFKai-SB", "BiauKai", serif; 
-            font-size: 18px; font-weight: bold; color: #ffffff; letter-spacing: 3px;
-            display: flex; justify-content: center; align-items: center; text-shadow: 1px 1px 2px #000; padding-bottom: 4px; box-sizing: border-box;
-        }
-        .btn-next-turn-confirm:hover { background-image: url('images/btn_next_turn_hover.png'); color: #9fff9f; }
-        .btn-next-turn-confirm:active { background-image: url('images/btn_next_turn_click.png'); transform: translateY(2px); }
-
+        .proposal-scroll-popup.show { display: flex; animation: scrollOpen 0.2s ease-out forwards; }
+        .proposal-text { font-style: italic; font-weight: bold; font-size: 1.1rem; line-height: 1.5; color: #2b1704; text-align: justify; }
+        
+        /* 修正按鈕：美化外觀防止變成純文字 */
+        .action-confirm-btn { background: linear-gradient(to bottom, #b91c1c 0%, #6b0707 100%); color: #fff; border: 2px solid var(--imperial-gold); padding: 10px 0; font-size: 1.2rem; font-weight: bold; letter-spacing: 10px; cursor: pointer; box-shadow: 0 5px 10px rgba(0,0,0,0.5); border-radius: 4px; width: 100%; padding-left: 10px; margin-top: 5px; }
+        .action-confirm-btn:hover { filter: brightness(1.2); }
+        .seal-stamp { position: absolute; top: 5px; right: 25px; width: 80px; height: 80px; border: 4px double #b91c1c; color: #b91c1c; font-size: 1.3rem; font-weight: 900; display: flex; align-items: center; justify-content: center; transform: rotate(-12deg); opacity: 0; pointer-events: none; z-index: 2; border-radius: 50%; }
+        
+        .transition-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(8, 4, 2, 0.9); z-index: 600; display: none; justify-content: center; align-items: center; opacity: 0; transition: opacity 0.3s ease-out; }
+        .transition-overlay.show { display: flex; opacity: 1; }
+        .report-board { width: 660px; background: var(--paper-texture), #fdfaf2; border: 8px double #a68442; padding: 30px; color: #22150c; box-shadow: 0 25px 60px rgba(0,0,0,0.95); text-align: center; transform: scale(0.9); transition: transform 0.3s cubic-bezier(0.1, 0.8, 0.3, 1); }
+        .transition-overlay.show .report-board { transform: scale(1); }
+        .report-header { font-size: 1.6rem; font-weight: bold; color: #851c1c; border-bottom: 2px dashed #a68442; padding-bottom: 8px; margin-bottom: 15px; letter-spacing: 4px; }
+        .report-result-text { font-size: 1.15rem; line-height: 1.7; text-align: justify; font-weight: bold; margin-bottom: 25px; color: #332012; text-indent: 2em; }
+        .stat-changes-grid { display: flex; justify-content: space-around; background: rgba(166, 132, 66, 0.1); padding: 12px 5px; border: 1px solid #c9b080; margin-bottom: 25px; flex-wrap: wrap; gap: 10px; }
+        .change-item { font-size: 1.1rem; font-weight: bold; display: flex; align-items: center; gap: 4px; }
+        .change-item.plus { color: #b91c1c; } .change-item.minus { color: #16a34a; } 
+        
+        .next-turn-btn { background: linear-gradient(to bottom, #851c1c 0%, #450707 100%); color: #fffdf0; border: 2px solid var(--imperial-gold); padding: 10px 45px; font-size: 1.2rem; font-weight: bold; letter-spacing: 6px; cursor: pointer; box-shadow: 0 5px 12px rgba(0,0,0,0.6); padding-left: 51px; border-radius: 4px; }
+        .flash-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #fff; z-index: 400; opacity: 0; pointer-events: none; }
+        .flash-overlay.active { opacity: 0.3; transition: opacity 0.04s ease-out; }
+        @keyframes scrollOpen { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes sealPlunge { 0% { transform: rotate(-12deg) scale(2); opacity: 0; } 100% { transform: rotate(-12deg) scale(0.7); opacity: 0.8; } }
+        @keyframes flashPop { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        
+        /* 🌟 優化登基加載層：防止跟遊戲按鈕重疊 */
+        .loading-screen { position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(12, 8, 5, 0.85); backdrop-filter: blur(4px); z-index: 999; display: flex; flex-direction: column; justify-content: center; align-items: center; border: 3px solid var(--soft-gold); }
+        .loading-title { font-size: 3rem; font-weight: 900; color: var(--bright-gold); letter-spacing: 10px; text-shadow: 3px 3px 0 #000; margin-bottom: 30px; }
+        .loading-bar-container { width: 380px; height: 12px; background: #17100a; border: 1px solid var(--soft-gold); padding: 2px; margin-bottom: 15px; }
+        .loading-bar-fill { width: 0%; height: 100%; background: linear-gradient(to right, #a68442, #ffd700); }
+        .loading-text { font-size: 0.95rem; color: var(--soft-gold); font-weight: bold; }
+        
+        /* 🌟 皇家燙金大按鈕：美化外觀，杜絕系統黑字 */
+        .start-btn { display: none; background: linear-gradient(to bottom, #ffd700 0%, #a68442 100%); color: #100600; border: 2px solid #fff; padding: 12px 60px; font-size: 1.6rem; font-weight: 900; cursor: pointer; letter-spacing: 12px; padding-left: 72px; border-radius: 6px; box-shadow: 0 4px 15px rgba(255,215,0,0.4); text-shadow: none; }
+        .start-btn:hover { filter: brightness(1.1); transform: scale(1.02); }
+        
+        .ending-title { font-size: 2.2rem; font-weight: bold; color: #ffd700; margin-bottom: 20px; text-shadow: 2px 2px 4px #000; }
+        .ending-body { font-size: 1.3rem; line-height: 1.8; color: #fcf8ee; margin-bottom: 40px; max-width: 600px; text-align: justify; }
+        .restart-btn { background: linear-gradient(to bottom, #ebd197 0%, #a68442 100%); color: #100600; border: 2px solid #fff; padding: 12px 50px; font-size: 1.3rem; font-weight: bold; cursor: pointer; letter-spacing: 4px; border-radius: 4px; }
     </style>
 </head>
-<body>
+<body onclick="closeProposal()">
 
-    <div id="loading-screen">
-        <div class="loading-text">大華帝國皇朝盛世，正待陛下臨朝...</div>
-        <button class="btn-game-start" onclick="enterCourt()">登基臨朝</button>
-    </div>
+    <div class="game-stage" id="main-stage">
+        <div class="loading-screen" id="loading-screen" onclick="event.stopPropagation()">
+            <div class="loading-title">天命最高 · 聖駕臨朝</div>
+            <div class="loading-bar-container" id="bar-hide">
+                <div class="loading-bar-fill" id="load-fill"></div>
+            </div>
+            <div class="loading-text" id="load-text">內廷總管正在鋪設翡翠御案、召百官上朝... 0%</div>
+            <button class="start-btn" id="start-btn" onclick="startGame()">登基臨朝</button>
+        </div>
 
-    <div class="game-stage">
+        <div class="flash-overlay" id="flash-mask"></div>
+
+        <div class="transition-overlay" id="turn-report-overlay" onclick="event.stopPropagation()">
+            <div class="report-board">
+                <div class="report-header" id="report-title">大華元年 · 聖旨下達</div>
+                <div class="report-result-text" id="report-body">交代選項的最終結果...</div>
+                <div class="stat-changes-grid" id="report-stats-box"></div>
+                <button class="next-turn-btn" onclick="confirmReportAndNextTurn()">百官退朝</button>
+            </div>
+        </div>
 
         <div class="top-hud">
-            <div class="stat-item politics">
-                <div class="stat-text-group"><span>政治: <span id="val-politics">60</span></span></div>
-                <div class="stat-bar-container"><div class="stat-bar-fill" id="bar-politics" style="width: 60%;"></div></div>
-            </div>
-            <div class="stat-item economy">
-                <div class="stat-text-group"><span>經濟: <span id="val-economy">50</span></span></div>
-                <div class="stat-bar-container"><div class="stat-bar-fill" id="bar-economy" style="width: 50%;"></div></div>
-            </div>
-            <div class="stat-item popularity">
-                <div class="stat-text-group"><span>民心: <span id="val-popularity">50</span></span></div>
-                <div class="stat-bar-container"><div class="stat-bar-fill" id="bar-popularity" style="width: 50%;"></div></div>
-            </div>
-            <div class="stat-item defense">
-                <div class="stat-text-group"><span>國防: <span id="val-defense">45</span></span></div>
-                <div class="stat-bar-container"><div class="stat-bar-fill" id="bar-defense" style="width: 45%;"></div></div>
-            </div>
-            <div class="stat-item culture">
-                <div class="stat-text-group"><span>文化: <span id="val-culture">55</span></span></div>
-                <div class="stat-bar-container"><div class="stat-bar-fill" id="bar-culture" style="width: 55%;"></div></div>
-            </div>
-            <div class="stat-item round">
-                <div class="stat-text-group"><span>大華元年</span></div>
-            </div>
-        </div>
-
-        <div class="emperor-section">
-            <div class="emperor-portrait-container">
-                <div class="emperor-avatar"></div>
-                <div class="emperor-frame"></div>
-            </div>
-            <div class="emperor-requirement-box">
-                <div style="font-weight: bold; color: #8a1f11; margin-bottom: 6px;">【天子聖旨】</div>
-                <div>邊關戰事吃緊，急需充實軍備與糧草。各愛卿有何良策？</div>
-            </div>
-        </div>
-
-        <div class="proposal-scroll-popup">
-            <div class="proposal-text-container">
-                <div class="title">【奏摺】</div>
-                <span id="proposal-content">臣張居正啟奏：推行「一條鞭法」，整頓田賦，計畝徵銀。此法可使大華國庫稅收翻倍，充實邊防軍費.</span>
-            </div>
-            <button class="action-confirm-btn" onclick="approveProposal()">批准</button>
-            <div class="seal-stamp" id="approval-seal"></div>
-        </div>
-
-        <div class="advisors-container">
-            <div class="advisor-slot" onclick="selectAdvisor(this, '飛')">
-                <div class="advisor-card-wrapper">
-                    <div class="advisor-avatar-layer"></div>
-                    <div class="advisor-frame-layer"></div>
+            <div class="hud-side" onclick="event.stopPropagation()">
+                <div class="hud-box">
+                    <div class="hud-label">🏛️ 政治 <span id="v-politics">50</span></div>
+                    <div class="hud-bar"><div id="b-politics" class="hud-fill"></div></div>
                 </div>
-                <div class="advisor-label">岳飛</div>
-            </div>
-             
-            <div class="advisor-slot selected" onclick="selectAdvisor(this, '居正')">
-                <div class="advisor-card-wrapper">
-                    <div class="advisor-avatar-layer"></div>
-                    <div class="advisor-frame-layer"></div>
+                <div class="hud-box">
+                    <div class="hud-label">💰 經濟 <span id="v-economy">50</span></div>
+                    <div class="hud-bar"><div id="b-economy" class="hud-fill"></div></div>
                 </div>
-                <div class="advisor-label">張居正</div>
-            </div>
-             
-            <div class="advisor-slot" onclick="selectAdvisor(this, '徵')">
-                <div class="advisor-card-wrapper">
-                    <div class="advisor-avatar-layer"></div>
-                    <div class="advisor-frame-layer"></div>
+                <div class="hud-box">
+                    <div class="hud-label">❤️ 民心 <span id="v-popularity">50</span></div>
+                    <div class="hud-bar"><div id="b-popularity" class="hud-fill"></div></div>
                 </div>
-                <div class="advisor-label">魏徵</div>
+            </div>
+            <div class="hud-center">
+                <div class="game-title">宣政殿</div>
+            </div>
+            <div class="hud-side" style="justify-content: flex-end;" onclick="event.stopPropagation()">
+                <div class="hud-box">
+                    <div class="hud-label">⚔️ 國防 <span id="v-defense">50</span></div>
+                    <div class="hud-bar"><div id="b-defense" class="hud-fill"></div></div>
+                </div>
+                <div class="hud-box">
+                    <div class="hud-label">📜 文化 <span id="v-culture">50</span></div>
+                    <div class="hud-bar"><div id="b-culture" class="hud-fill"></div></div>
+                </div>
+                <div class="round-tag" id="round-indicator">大華元年</div>
             </div>
         </div>
 
-        <button class="chronicle-anchor">起居注</button>
-
-        <div class="report-board-popup" id="report-board">
-            <div class="report-title">【御批國策影響分析】</div>
-            <div class="report-summary" id="report-text">
-                吾皇英明！批閱此國策成功推行，<br>內閣與六部已通令天下，此舉對國力之變動如下：
-            </div>
-            <div class="impact-list" id="impact-data">
+        <div class="court-meeting-container">
+            <div class="emperor-side">
+                <div class="emperor-requirement-box" onclick="event.stopPropagation()">
+                    <div class="emperor-portrait"></div> 
+                    <div class="req-title" id="req-title">正在審閱奏摺...</div>
+                    <div class="req-text" id="req-text">載入中...</div>
                 </div>
-            <button class="btn-next-turn-confirm" onclick="nextTurn()">百官退朝</button>
-        </div>
 
+                <div class="chronicle-container-left">
+                    <button class="chronicle-anchor" onclick="toggleChronicle(event)">📖 起居注御案</button>
+                    <div class="chronicle-popup-panel" id="chronicle-panel" onclick="event.stopPropagation()">
+                        <div class="chronicle-title">🖋️ 君王起居注</div>
+                        <div class="chronicle-content" id="chronicle-log">《大華起居注》置於御案。此番重構融入了「民心」屬性，水能載舟，亦能覆舟，百姓安居樂業乃帝國長青之本。</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="advisors-side">
+                <div class="proposal-scroll-popup" id="scroll-popup" onclick="event.stopPropagation()">
+                    <div class="proposal-text" id="p-quote">請選擇一位大臣查閱其奏摺策略...</div>
+                    <button class="action-confirm-btn" id="p-submit">批准（天子御批）</button>
+                    <div class="seal-stamp" id="seal-stamp">御批</div>
+                </div>
+
+                <div class="three-advisors-floor" id="advisors-floor"></div>
+            </div>
+        </div>
     </div>
 
     <script>
-        let currentStats = { politics: 60, economy: 50, popularity: 50, defense: 45, culture: 55 };
-
-        const gameData = {
-            '飛': {
-                text: '臣岳飛啟奏：郾城大捷，金兵士氣已潰！懇請陛下賜予軍餉十萬兩，臣定當直搗黃龍，迎回聖駕，光復大華河山！',
-                impact: { politics: 5, economy: -20, popularity: 15, defense: 30, culture: 0 },
-                summary: '陛下支持岳將軍北伐！大華軍威大振，民心激昂；然十萬兩軍餉調撥亦使國庫面臨巨大考驗。'
+        const DATA_EVENTS = [
+            {
+                title: "⚔️ 天下初定 · 兵權分配與大軍編制",
+                desc: "天下初定，百萬主力重兵仍握在開國功臣手中。如何收攏地方兵權引發朝堂明爭暗鬥，名臣各執一詞，請點擊大臣查閱奏摺並裁決。",
+                options: [
+                    { type: "military", quote: "【大將軍 岳飛 奏】：萬萬不可自毀長城！北方外夷未軛，此時收權定會動搖軍心。臣請設立大都督府，統一編制天下兵馬，加緊操練！", effects: { politics: -5, economy: -10, popularity: 5, defense: 25, culture: -5 }, summary: "天子准大將軍所奏，設立大都督府總領三軍。九邊守軍將士士氣大振，百姓因邊境安全感到安心（民心微升）。然而軍權過度集中引發文官集團疑慮，大量軍費開支也加重了財政負擔。" },
+                    { type: "civil", quote: "【內閣首輔 張居正 奏】：實施條鞭，清丈田畝！應將各省兵馬復歸文官巡撫節制，削減冗兵，精簡軍費，將資金悉數投入墾荒與水利，方為正道！", effects: { politics: 15, economy: 20, popularity: 10, defense: -15, culture: 10 }, summary: "聖意恩准首輔之策，大舉推行清丈田畝。賦稅歸公，國庫在短時間內迅速充盈。興修水利讓無數農戶免受旱災，萬民歡騰（民心大升）！但因削減冗兵，邊疆防務出現空虛。" },
+                    { type: "censor", quote: "【諫議大夫 魏徵 奏】：天子垂拱，依法制軍！臣請依前朝舊制，嚴格執行『兵將分離』之法。調兵權歸兵部，統兵權歸武將，互相牽制，以杜絕擁兵自重之患！", effects: { politics: 20, economy: -5, popularity: 5, defense: 5, culture: 10 }, summary: "天子御批依法制軍，徹底確立了兵部與將領互相牽制的法統，朝堂政治體制更加清明穩固，百姓亦感法治嚴明。然而，複雜的調兵程序在一定程度上降低了軍隊的應變速度。" }
+                ]
             },
-            '居正': {
-                text: '臣張居正啟奏：推行「一條鞭法」，整頓田賦，計畝徵銀。此法可使大華國庫稅收翻倍，充實邊防軍費。',
-                impact: { politics: 20, economy: 30, popularity: -10, defense: 10, culture: 5 },
-                summary: '一條鞭法強力推行！朝廷清丈田畝使財政與政治效率大幅暴增，然地方豪強與部分百姓短時間內多有怨言。'
+            {
+                title: "💰 國庫空虛 · 流民與荒政處置",
+                desc: "中原大旱，數十萬流民湧向京師。戶部告急，庫銀不足。若處置不當，恐生民變，諸臣提出截然不同的救災之策。",
+                options: [
+                    { type: "civil", quote: "【內閣首輔 張居正 奏】：以工代賑，興修水利！調集流民疏浚京杭大運河，由國庫出資管飯。既能消弭民間戾氣，又能利在千秋！", effects: { politics: 10, economy: 15, popularity: 20, defense: -5, culture: 5 }, summary: "天子下詔以工代賑，大運河工程全面開工，流民得到安置並能自食其力，民間無不歌頌皇恩浩蕩（民心暴漲）。但國庫短期內支出劇烈，國防軍備預算遭到壓縮。" },
+                    { type: "military", quote: "【大將軍 岳飛 奏】：流民強壯者眾，極易被奸人煽動。臣請簡拔其中青壯年入伍，編入地方廂軍，既可補充兵源，又能就地管制！", effects: { politics: -5, economy: -15, popularity: -10, defense: 25, culture: -5 }, summary: "聖旨下達，數萬流民青壯編入軍隊，帝國軍事力量獲得顯著提升。然而，此舉導致流民家庭骨肉分離，引發民間部分哀怨（民心下降），且冗兵加重財政負擔。" },
+                    { type: "censor", quote: "【諫議大夫 魏徵 奏】：朝廷不應與民爭利。應下詔勸募江南富商與豪強士紳開倉放糧，朝廷賜予功名匾額以示嘉獎，朝廷不花一分一厘！", effects: { politics: 15, economy: 5, popularity: 15, defense: 0, culture: 15 }, summary: "天子採納諫言，倡導放糧。江南富商紛紛響應，社會風氣大受讚揚，流民得救，萬民感恩。不過，地方豪強借機擴大了在民間的政治影響力。" }
+                ]
             },
-            '徵': {
-                text: '臣魏徵啟奏：居安思危，戒奢以儉。近來宮廷營造奢華，民心偶有不穩，懇請陛下罷止不急之務，廣開言路。',
-                impact: { politics: 15, economy: 10, popularity: 25, defense: -5, culture: 15 },
-                summary: '陛下納諫罷止奢華營造！天下文人無不歌功頌德，民心大悅、文化昌盛，唯國防整修因而稍有延宕。'
+            {
+                title: "📜 文治昌盛 · 開科取士與思想控制",
+                desc: "適逢三年一度的大比之年，天下學子齊聚京師。關於此次會試的策論題目與錄取方向，朝堂上引發激烈爭論。",
+                options: [
+                    { type: "censor", quote: "【諫議大夫 魏徵 奏】：科舉應以『直言極諫』為本。不考死記硬背的經義，專考治國安邦之策！允許學子針砭時弊，方能為朝廷選拔諍臣！", effects: { politics: 20, economy: -5, popularity: 10, defense: -5, culture: 20 }, summary: "天子下旨改革科舉，一時間天下言路大開，大批有真才實學的寒門文人湧入官場，天下讀書人無不歸心（民心上升）。但言官勢力過大，也導致日常行政效率降低。" },
+                    { type: "civil", quote: "【內閣首輔 張居正 奏】：考場如戰場，規矩不可廢。應推行『八股墨』之法，嚴格限定字數與格式，專考孔孟聖賢之言，如此方能朝野思想統一，便於治理。", effects: { politics: 15, economy: 10, popularity: -10, defense: 0, culture: -15 }, summary: "聖意恩准，八股取士確立。朝廷對思想的控制力達到顛峰，官僚體制高度規格化。然而，讀書人思想流於僵化，民間思想受到禁錮，引發部分士子不滿（民心下降）。" },
+                    { type: "military", quote: "【大將軍 岳飛 奏】：重文輕武乃亡國之兆！臣請於大比之年同時加設『武舉』，考驗弓馬騎射與孫子兵法，文武並重，方能外禦強敵！", effects: { politics: -5, economy: -5, popularity: 15, defense: 25, culture: 10 }, summary: "天子降旨大興武舉，天下尚武之風大盛，許多民間武豪得以報效國家（民心上升）。大批將才被提拔至邊疆，軍隊戰鬥力脫胎換骨。不過也引發了朝堂文武之爭。" }
+                ]
             }
+        ];
+
+        const officials = {
+            civil: { role: "內閣首輔", name: "張居正", bgUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200" },
+            military: { role: "大將軍", name: "岳飛", bgUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200" },
+            censor: { role: "諫議大夫", name: "魏徵", bgUrl: "https://images.unsplash.com/photo-1628157582853-a796fa650a6a?q=80&w=200" }
         };
 
-        let activeAdvisor = '居正';
+        let stats = { politics: 50, economy: 50, popularity: 50, defense: 50, culture: 50 };
+        let round = 1; 
+        let selectedEffect = null; 
+        let selectedSummary = ""; 
+        let currentOfficerName = "";
+        let usedEvents = [];
 
-        function enterCourt() {
-            const loader = document.getElementById('loading-screen');
-            if (loader) {
-                loader.style.opacity = '0';
-                loader.style.visibility = 'hidden';
-                setTimeout(() => { 
-                    loader.style.display = 'none'; 
-                }, 500);
-            }
-        }
-
-        function selectAdvisor(element, name) {
-            document.querySelectorAll('.advisor-slot').forEach(slot => slot.classList.remove('selected'));
-            element.classList.add('selected');
-             
-            activeAdvisor = name;
-            document.getElementById('proposal-content').innerText = gameData[name].text;
-            document.getElementById('approval-seal').classList.remove('stamped'); 
-        }
-
-        function approveProposal() {
-            const seal = document.getElementById('approval-seal');
-            seal.classList.add('stamped');
-             
-            setTimeout(() => {
-                showReportBoard();
-            }, 600);
-        }
-
-        function showReportBoard() {
-            const data = gameData[activeAdvisor];
-            document.getElementById('report-text').innerHTML = `<strong>【批閱奏摺分析】</strong><br>${data.summary}`;
-             
-            let impactHtml = '';
-            const chineseMap = { politics: '政治', economy: '經濟', popularity: '民心', defense: '國防', culture: '文化' };
-             
-            for (let key in data.impact) {
-                let val = data.impact[key];
-                currentStats[key] = Math.max(0, Math.min(100, currentStats[key] + val));
-                 
-                if (val >= 0) {
-                    impactHtml += `<div class="impact-item"><span>${chineseMap[key]}變動</span><span class="impact-value plus">＋${val}</span></div>`;
-                } else {
-                    impactHtml += `<div class="impact-item"><span>${chineseMap[key]}變動</span><span class="impact-value minus">減 ${Math.abs(val)}</span></div>`;
+        window.onload = function() {
+            let fill = document.getElementById("load-fill"); 
+            let text = document.getElementById("load-text"); 
+            let pct = 0;
+            let interval = setInterval(() => {
+                pct += Math.floor(Math.random() * 15) + 5;
+                if(pct >= 100) {
+                    pct = 100; clearInterval(interval);
+                    document.getElementById("bar-hide").style.display = "none"; 
+                    text.style.display = "none";
+                    document.getElementById("start-btn").style.display = "inline-block";
                 }
-            }
-             
-            document.getElementById('impact-data').innerHTML = impactHtml;
-            updateHUD(); 
-             
-            document.getElementById('report-board').style.display = 'flex';
+                fill.style.width = pct + "%"; 
+                text.innerText = `內廷總管正在鋪設翡翠御案、召百官上朝... ${pct}%`;
+            }, 30);
+        };
+
+        function startGame() {
+            document.getElementById("loading-screen").style.display = "none";
+            renderScenario();
         }
+
+        function getImperialYear(r) { return r === 1 ? "大華元年" : `大華${r}年`; }
 
         function updateHUD() {
-            for (let key in currentStats) {
-                // 👑 完美修復：同步更新數值與進度條長度
-                const valElem = document.getElementById(`val-${key}`);
-                if (valElem) {
-                    valElem.innerText = currentStats[key];
-                }
-                const barElem = document.getElementById(`bar-${key}`);
-                if (barElem) {
-                    barElem.style.width = `${currentStats[key]}%`;
-                }
-            }
+            document.getElementById("round-indicator").innerText = getImperialYear(round);
+            ["politics", "economy", "popularity", "defense", "culture"].forEach(s => {
+                stats[s] = Math.min(100, Math.max(0, stats[s]));
+                document.getElementById(`v-${s}`).innerText = stats[s];
+                document.getElementById(`b-${s}`).style.width = stats[s] + '%';
+            });
         }
 
-        function nextTurn() {
-            document.getElementById('report-board').style.display = 'none';
-            document.getElementById('approval-seal').classList.remove('stamped');
+        function toggleChronicle(e) { 
+            e.stopPropagation(); 
+            document.getElementById("chronicle-panel").classList.toggle("show"); 
+        }
+
+        function closeProposal() {
+            const popup = document.getElementById("scroll-popup");
+            if (popup) { popup.style.display = "none"; popup.classList.remove("show"); }
+            document.querySelectorAll('.advisor-slot').forEach(c => c.classList.remove('selected'));
+        }
+
+        function checkGameStatus() {
+            if (stats.politics <= 0) return triggerEnding("💀 權臣篡位 · 天命崩解", "政治清明歸零。朝堂權臣發動政變，黃袍加身，社稷易主。");
+            if (stats.economy <= 0) return triggerEnding("💀 國庫空虛 · 流寇破城", "經濟生產歸零。財政徹底破產，百官流散，流寇攻破京師宣政殿。");
+            if (stats.popularity <= 0) return triggerEnding("💥 眾叛親離 · 萬民揭竿", "民心歸零！天下百姓忍無可忍，各地揭竿而起，起義軍攻陷皇城，大華江山覆滅。");
+            if (stats.defense <= 0) return triggerEnding("💀 神州淪陷 · 靖康之恥", "國防軍武歸零。外敵鐵騎長驅直入，天子蒙塵，江山易幟。");
+            
+            let total = stats.politics + stats.economy + stats.popularity + stats.defense + stats.culture;
+            if (total >= 420) return triggerEnding("🏆 萬世明君 · 天朝上國", `萬歲！四海臣服，萬民愛戴！帝國總國力達（${total}），開創了千古未有之大華盛世，永垂青史！`);
+            if (round > 6) return triggerEnding("👑 乾坤底定 · 一代君王", `天子在位多年，安邦定國。最終總國力達（${total}）。雖未臻至神話般的天朝，亦無愧為一代勤政愛民之主。`);
+            return false;
+        }
+
+        function triggerEnding(title, content) {
+            const stage = document.getElementById("main-stage");
+            stage.innerHTML = `
+                <div style="display:flex; flex-direction:column; justify-content:center; align-items:center; height:100%; text-align:center; padding:40px;">
+                    <div class="ending-title">${title}</div>
+                    <div class="ending-body">${content}</div>
+                    <button class="restart-btn" onclick="location.reload()">重登大寶</button>
+                </div>
+            `;
+            return true;
+        }
+
+        function renderScenario() {
+            updateHUD();
+            if (checkGameStatus()) return;
+
+            if(usedEvents.length === DATA_EVENTS.length) usedEvents = [];
+            let availableEvents = DATA_EVENTS.filter((_, idx) => !usedEvents.includes(idx));
+            let randomIdx = Math.floor(Math.random() * availableEvents.length);
+            let realEventIdx = DATA_EVENTS.indexOf(availableEvents[randomIdx]);
+            usedEvents.push(realEventIdx);
+
+            let current = DATA_EVENTS[realEventIdx];
+            document.getElementById("req-title").innerText = current.title;
+            document.getElementById("req-text").innerText = current.desc;
+
+            const floor = document.getElementById("advisors-floor");
+            floor.innerHTML = ""; 
+            const popup = document.getElementById("scroll-popup");
+
+            current.options.forEach(item => {
+                const config = officials[item.type];
+                if (!config) return;
+
+                const slot = document.createElement("div");
+                slot.className = "advisor-slot";
+                slot.innerHTML = `
+                    <div class="advisor-card">
+                        <div class="card-jade-frame" style="background-image: url('${config.bgUrl}');"></div>
+                        <div class="advisor-label">
+                            <div class="label-role">${config.role}</div>
+                            <div class="label-name">${config.name}</div>
+                        </div>
+                    </div>
+                `;
+
+                slot.onclick = function(e) {
+                    e.stopPropagation();
+                    document.querySelectorAll('.advisor-slot').forEach(c => c.classList.remove('selected'));
+                    slot.classList.add('selected');
+
+                    document.getElementById("p-quote").innerText = item.quote;
+                    popup.style.display = "flex";
+                    popup.classList.add("show");
+
+                    selectedEffect = item.effects;
+                    selectedSummary = item.summary;
+                    currentOfficerName = config.name;
+
+                    const stamp = document.getElementById("seal-stamp");
+                    stamp.style.opacity = "0";
+                    stamp.style.animation = "none";
+                };
+
+                floor.appendChild(slot);
+            });
+
+            document.getElementById("p-submit").onclick = function(e) {
+                e.stopPropagation();
+                if(!selectedEffect) return;
+
+                const stamp = document.getElementById("seal-stamp");
+                stamp.style.animation = "sealPlunge 0.25s cubic-bezier(0.1, 0.8, 0.1, 1) forwards";
+                
+                const mask = document.getElementById("flash-mask");
+                mask.classList.add("active");
+                setTimeout(() => mask.classList.remove("active"), 50);
+
+                setTimeout(() => {
+                    showTurnReport();
+                }, 400);
+            };
+        }
+
+        function showTurnReport() {
+            const overlay = document.getElementById("turn-report-overlay");
+            document.getElementById("report-title").innerText = `${getImperialYear(round)} · 聖旨下達`;
+            document.getElementById("report-body").innerText = selectedSummary;
+
+            const statsBox = document.getElementById("report-stats-box");
+            statsBox.innerHTML = "";
+
+            const keyMap = { politics: "🏛️ 政治", economy: "💰 經濟", popularity: "❤️ 民心", defense: "⚔️ 國防", culture: "📜 文化" };
+            Object.keys(selectedEffect).forEach(k => {
+                let val = selectedEffect[k];
+                if (val === 0) return;
+                const div = document.createElement("div");
+                div.className = `change-item ${val > 0 ? 'plus' : 'minus'}`;
+                div.innerText = `${keyMap[k]} ${val > 0 ? '+' : ''}${val}`;
+                statsBox.appendChild(div);
+            });
+
+            overlay.classList.add("show");
+        }
+
+        function confirmReportAndNextTurn() {
+            Object.keys(selectedEffect).forEach(k => {
+                stats[k] += selectedEffect[k];
+            });
+
+            document.getElementById("turn-report-overlay").classList.remove("show");
+            closeProposal();
+            
+            round++;
+            selectedEffect = null;
+            renderScenario();
         }
     </script>
 </body>
