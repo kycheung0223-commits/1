@@ -5,451 +5,421 @@
     <title>大華帝國 - 宣政殿理政系統</title>
     <style>
         /* ==========================================================================
-           1. 遊戲舞台與大背景設定 (Base Layout)
+           0. 👑 載入與登基畫面
+           ========================================================================== */
+        #loading-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background-image: url('images/bg_loading_screen.jpg'); 
+            background-size: cover; background-position: center center; background-repeat: no-repeat;
+            background-color: #0b0705;
+            z-index: 9999; 
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+            visibility: visible;
+        }
+
+        .loading-text {
+            font-size: 26px; color: #ffeba7; font-weight: bold; letter-spacing: 3px; margin-bottom: 30px;
+            text-shadow: 0 4px 10px rgba(0, 0, 0, 0.95);
+            font-family: "KaiTi", "DFKai-SB", "BiauKai", serif;
+        }
+
+        .btn-game-start {
+            width: 350px; height: 100px;
+            background-image: url('images/btn_game_start_normal.png');
+            background-size: 100% 100%;
+            font-family: "KaiTi", "DFKai-SB", "BiauKai", serif; 
+            font-size: 28px; font-weight: bold; color: #ffeba7; letter-spacing: 6px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            display: flex; justify-content: center; align-items: center; padding-bottom: 5px; box-sizing: border-box;
+        }
+        .btn-game-start:hover { background-image: url('images/btn_game_start_hover.png'); transform: scale(1.02); color: #ffffff; }
+        .btn-game-start:active { background-image: url('images/btn_game_start_click.png'); transform: scale(0.98) translateY(2px); }
+
+        /* ==========================================================================
+           1. 遊戲主舞台 Base Layout
            ========================================================================== */
         body {
-            margin: 0;
-            padding: 0;
-            background-color: #0b0705;
-            font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            color: #fff4d4;
-            overflow: hidden;
+            margin: 0; padding: 0; background-color: #0b0705;
+            font-family: "KaiTi", "DFKai-SB", "BiauKai", serif; 
+            display: flex; justify-content: center; align-items: center; height: 100vh; color: #fff4d4; overflow: hidden;
         }
 
-        /* 完美對應 Canva 畫布 1150 x 680 */
         .game-stage {
-            width: 1150px;
-            height: 680px;
-            position: relative;
-            background-image: url('images/bg_court_main.jpg');
-            background-size: 100% 100%;
-            background-repeat: no-repeat;
-            background-position: center;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9);
-            overflow: hidden;
+            width: 1150px; height: 680px; position: relative;
+            background-image: url('images/bg_court_main.jpg'); background-size: 100% 100%; background-repeat: no-repeat; background-position: center;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.95); overflow: hidden;
         }
+
+        button { border: none; background-color: transparent; background-size: 100% 100%; background-repeat: no-repeat; cursor: pointer; outline: none; transition: all 0.15s ease; }
 
         /* ==========================================================================
-           2. 頂部 HUD 五大國運狀態欄 (Top HUD)
+           2. 頂部 HUD 狀態欄
            ========================================================================== */
         .top-hud {
-            position: absolute;
-            top: 15px;
-            left: 25px;
-            width: 1100px;
-            height: 95px; /* 容納上下兩層排版 */
-            background-image: url('images/bg_hud_top.png');
-            background-size: 100% 100%;
-            background-repeat: no-repeat;
-            display: flex;
-            align-items: center;
-            justify-content: space-around;
-            padding: 0 30px;
-            box-sizing: border-box;
-            z-index: 50;
+            position: absolute; top: 15px; left: 25px; width: 1100px; 
+            height: 105px; 
+            background-image: url('images/bg_hud_top.png'); background-size: 100% 100%;
+            display: flex; align-items: center; justify-content: space-around; padding: 15px 40px 0 40px; box-sizing: border-box; z-index: 50;
         }
 
-        /* 國運指標單個容器（上下垂直排列） */
-        .stat-item {
-            display: flex;
-            flex-direction: column;
-            align-items: flex-start;
-            margin: 0 10px;
+        .stat-item { 
+            display: flex; flex-direction: column; align-items: flex-start; gap: 6px; 
+            margin-top: 5px; 
+        }
+         
+        .stat-text-group { 
+            font-size: 15px; font-weight: bold; color: #ffeba7; 
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.9); 
+            display: flex; align-items: center;
+            line-height: 1.4; 
         }
 
-        /* 狀態欄上半部：小圖標與數值文字組 */
-        .stat-text-group {
-            display: flex;
-            align-items: center;
-            font-size: 16px;
-            font-weight: bold;
-            color: #ffeba7;
-            margin-bottom: 5px; /* 與下方進度條的精密間距 */
-            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.9);
-        }
-
-        /* 藉由偽元素導入 Canva 48x48 高清去背小圖標 */
         .stat-text-group::before {
-            content: "";
-            display: inline-block;
-            width: 24px;
-            height: 24px;
-            margin-right: 8px;
-            background-size: contain;
-            background-repeat: no-repeat;
-            background-position: center;
-            vertical-align: middle;
+            content: ""; display: inline-block; width: 22px; height: 22px; margin-right: 6px; background-size: contain; background-repeat: no-repeat; background-position: center; vertical-align: middle;
         }
+        .stat-item.politics .stat-text-group::before    { background-image: url('images/icon_hud_politics.png'); }   
+        .stat-item.economy .stat-text-group::before     { background-image: url('images/icon_hud_economy.png'); }     
+        .stat-item.popularity .stat-text-group::before  { background-image: url('images/icon_hud_popularity.png'); }  
+        .stat-item.defense .stat-text-group::before     { background-image: url('images/icon_hud_defense.png'); }     
+        .stat-item.culture .stat-text-group::before     { background-image: url('images/icon_hud_culture.png'); }     
+        .stat-item.round .stat-text-group::before       { background-image: url('images/icon_hud_round.png'); }       
 
-        /* 五大指標圖標對接 */
-        .stat-item.politics .stat-text-group::before    { background-image: url('images/icon_hud_politics.png'); }
-        .stat-item.economy .stat-text-group::before     { background-image: url('images/icon_hud_economy.png'); }
-        .stat-item.popularity .stat-text-group::before  { background-image: url('images/icon_hud_popularity.png'); }
-        .stat-item.defense .stat-text-group::before     { background-image: url('images/icon_hud_defense.png'); }
-        .stat-item.culture .stat-text-group::before     { background-image: url('images/icon_hud_culture.png'); }
-        .stat-item.round .stat-text-group::before       { background-image: url('images/icon_hud_round.png'); }
-
-        /* 核心：進度條外殼凹槽（載入 Canva 640x64 大圖強迫壓縮技術） */
-        .stat-bar-container {
-            width: 150px;   /* 網頁上呈現的精細寬度 */
-            height: 16px;   /* 網頁上呈現的精細高度，徹底破解 Canva 40px 的下載限制 */
+        /* 👑 加回填充條外框與尺寸設定 */
+        .stat-bar-container { 
+            width: 180px; 
+            height: 24px; 
             background-image: url('images/bg_hud_stat_bar.png'); 
-            background-size: 100% 100%; /* 大圖小用，自動高清縮放 */
-            background-repeat: no-repeat;
-            position: relative;
-            padding: 3px 5px; /* 內襯微調，確保血條完美待在框內不溢出 */
-            box-sizing: border-box;
-            box-shadow: inset 0 1px 4px rgba(0,0,0,0.8);
+            background-size: 100% 100%; background-repeat: no-repeat;
+            padding: 4px 6px; box-sizing: border-box; 
         }
-
-        /* 內部的紅黃綠國運漸層進度條本體 */
-        .stat-bar-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #d9383a 0%, #f3af2b 50%, #3ca85c 100%);
-            border-radius: 2px;
-            transition: width 0.4s cubic-bezier(0.25, 0.8, 0.25, 1); /* 指標變動時滑順的動畫 */
+         
+        /* 👑 加回進度條顏色與動畫設定 */
+        .stat-bar-fill { 
+            height: 100%; 
+            background: linear-gradient(90deg, #d9383a 0%, #f3af2b 50%, #3ca85c 100%); 
+            border-radius: 2px; 
+            transition: width 0.4s cubic-bezier(0.25, 0.8, 0.25, 1); 
         }
-
-        /* 回合欄特殊處理（只有文字，不顯示進度條） */
-        .stat-item.round .stat-bar-container {
-            display: none;
-        }
-        .stat-item.round .stat-text-group {
-            margin-bottom: 0;
-            font-size: 18px;
-            color: #ffffff;
-        }
+         
+        .stat-item.round .stat-bar-container { display: none; }
+        .stat-item.round .stat-text-group { font-size: 17px; color: #ffffff; margin-top: 10px; }
 
         /* ==========================================================================
-           3. 天子聖駕區塊 (Emperor Section - Left Side)
+           3. 天子聖旨區塊 (左側)
            ========================================================================= */
-        .emperor-section {
-            position: absolute;
-            top: 135px;
-            left: 35px;
-            width: 400px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            z-index: 40;
-        }
-
-        /* 天子雙層背景融合頭像框 */
-        .emperor-portrait {
-            width: 130px;
-            height: 130px;
-            position: relative;
-            margin-bottom: 15px;
-            /* 上層疊加 Canva 金雕圓框，底層塞入寫實天子立繪 */
-            background-image: 
-                url('images/frame_emperor_portrait.png'), 
-                url('images/avatar_emperor_default.jpg');
-            background-position: center center, center center;
-            background-size: 100% 100%, 92% 92%;
-            background-repeat: no-repeat, no-repeat;
-        }
-
-        /* 天子下旨宣紙大框 */
-        .emperor-requirement-box {
-            width: 400px;
-            height: 200px;
-            background-image: url('images/bg_scroll_emperor.png');
-            background-size: 100% 100%;
-            background-repeat: no-repeat;
-            padding: 35px 40px;
-            box-sizing: border-box;
-            color: #3a2212; /* 適合宣紙的深墨寶色 */
-            font-size: 16px;
-            line-height: 1.6;
-            font-weight: 600;
+        .emperor-section { position: absolute; top: 145px; left: 35px; width: 320px; display: flex; flex-direction: column; align-items: center; z-index: 40; }
+        .emperor-portrait-container { width: 120px; height: 120px; position: relative; margin-bottom: 15px; }
+        .emperor-avatar { width: 100%; height: 100%; border-radius: 50%; background-image: url('images/avatar_emperor_default.jpg'); background-size: 90% 90%; background-position: center; background-repeat: no-repeat; position: absolute; top: 0; left: 0; z-index: 41; }
+        .emperor-frame { width: 100%; height: 100%; background-image: url('images/frame_emperor_portrait.png'); background-size: 100% 100%; position: absolute; top: 0; left: 0; z-index: 42; pointer-events: none; }
+         
+        .emperor-requirement-box { 
+            width: 320px; height: 160px; 
+            background-image: url('images/bg_scroll_emperor.png'); 
+            background-size: 100% 100%; background-repeat: no-repeat; 
+            padding: 30px 32px; 
+            box-sizing: border-box; color: #3a2212; font-size: 14px; 
+            line-height: 1.6; font-weight: 600; 
         }
 
         /* ==========================================================================
-           4. 大臣卡牌選取區塊 (Advisors Section - Right Side)
-           ========================================================================== */
-        .advisors-container {
-            position: absolute;
-            top: 135px;
-            right: 35px;
-            width: 660px;
-            display: flex;
-            justify-content: space-between;
-            z-index: 40;
-        }
-
-        /* 👑 修正：大臣卡牌外殼容器（啟用絕對定位父級屏障） */
-        .advisor-slot {
-            width: 200px;
-            height: 260px;
-            position: relative; /* 牢牢抓緊內部绝对定位的文字 */
-            cursor: pointer;
-        }
-
-        /* 大臣卡牌主體 */
-        .advisor-card {
-            width: 100%;
-            height: 100%;
-            /* 疊加層：上層為卡牌紅木外殼，底層為翡翠底層 */
-            background-image: 
-                url('images/card_advisor_frame_normal.png'),
-                url('images/card_jade_slot.png');
-            background-size: 100% 100%, 100% 100%;
-            background-repeat: no-repeat, no-repeat;
-            position: relative;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        /* 滑鼠懸停與選中狀態：無縫切換為 Canva 金皇光/發光翡翠邊框 */
-        .advisor-slot:hover .advisor-card,
-        .advisor-slot.selected .advisor-card {
-            transform: translateY(-8px); /* 卡牌上浮 */
-            background-image: 
-                url('images/card_advisor_frame_hover.png'),
-                url('images/card_jade_slot.png');
-        }
-
-        /* 👑 修正：卡牌內文文字組（擺脫外部干擾，精準壓回卡牌底部） */
-        .advisor-info {
-            position: absolute;
-            bottom: 18px;       /* 💡 陛下可微調此像素值，數值越小，字體越貼緊卡牌底邊 */
-            left: 0;
-            width: 100%;        /* 搭配 left:0 與 text-align:center 達成百分之百置中 */
-            text-align: center;
-            color: #ffffff;
-            text-shadow: 1px 2px 4px #000;
-            font-size: 15px;
-            line-height: 1.4;
-            z-index: 10;
-        }
-
-        /* ==========================================================================
-           5. 奏摺彈窗面板 (Proposal Scroll Popup)
+           4. 奏摺面板與御批蓋章
            ========================================================================== */
         .proposal-scroll-popup {
-            position: absolute;
-            bottom: 120px;
-            right: 35px;
-            width: 700px;
-            height: 220px;
-            background-image: url('images/bg_scroll_proposal.png');
-            background-size: 100% 100%;
-            background-repeat: no-repeat;
-            padding: 40px 60px;
+            position: absolute; top: 145px; right: 35px; width: 700px; height: 220px;       
+            background-image: url('images/bg_scroll_proposal.png'); background-size: 100% 100%; background-repeat: no-repeat;
+            padding: 40px 110px 15px 110px; 
+            box-sizing: border-box; z-index: 45;
+            display: flex; flex-direction: column; justify-content: space-between;
+        }
+
+        .proposal-text-container { 
+            width: 100%; color: #2b1a0f; text-align: left; 
+            transform: translateY(8px); 
             box-sizing: border-box;
+        }
+         
+        .proposal-text-container .title { font-size: 16px; font-weight: bold; color: #8a1f11; margin-bottom: 8px; }
+         
+        #proposal-content { 
+            font-size: 15px; font-weight: 600; line-height: 1.6; 
+            display: block; word-break: break-all; word-wrap: break-word;
             color: #2b1a0f;
-            z-index: 45;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
         }
 
-        /* ==========================================================================
-           6. 按鈕系統 - Canva 三態反饋極致流暢化 (Buttons Section)
-           ========================================================================== */
-        button {
-            border: none;
-            background-color: transparent;
-            background-repeat: no-repeat;
-            background-size: 100% 100%;
-            cursor: pointer;
-            outline: none;
-            transition: background-image 0.1s ease, transform 0.05s ease;
-        }
-
-        /* ✍️ 批准 / 天子御批按鈕 */
         .action-confirm-btn {
-            width: 300px;
-            height: 60px;
+            width: 200px; height: 42px;
             background-image: url('images/btn_approve_normal.png');
+            font-family: "KaiTi", "DFKai-SB", "BiauKai", serif; 
+            font-size: 18px; font-weight: bold; color: #ffe699; letter-spacing: 4px;
+            display: flex; justify-content: center; align-items: center; text-shadow: 1px 1px 2px #000; 
+            box-sizing: border-box; padding-bottom: 4px;
             margin: 0 auto;
+            transform: translateY(-8px); 
         }
-        .action-confirm-btn:hover {
-            background-image: url('images/btn_approve_hover.png'); /* 邊緣爆發金光 */
-        }
-        .action-confirm-btn:active {
-            background-image: url('images/btn_approve_click.png'); /* 硃砂深紅，物理下沉 */
-            transform: translateY(2px);
-        }
+        .action-confirm-btn:hover { background-image: url('images/btn_approve_hover.png'); color: #ffffff; }
+        .action-confirm-btn:active { background-image: url('images/btn_approve_click.png'); transform: translateY(-8px) scale(0.98); }
 
-        /* 📖 起居注按鈕 */
-        .chronicle-anchor {
-            position: absolute;
-            bottom: 30px;
-            left: 35px;
-            width: 180px;
-            height: 45px;
-            background-image: url('images/btn_chronicle_normal.png');
-            z-index: 50;
+        .seal-stamp {
+            position: absolute; top: 35px; right: 120px; width: 100px; height: 100px;
+            background-image: url('images/seal_emperor_approval.png'); background-size: contain; background-repeat: no-repeat;
+            transform: rotate(-12deg) scale(2); opacity: 0; pointer-events: none; z-index: 46;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
-        .chronicle-anchor:hover {
-            background-image: url('images/btn_chronicle_hover.png');
-        }
-        .chronicle-anchor:active {
-            background-image: url('images/btn_chronicle_click.png');
-            transform: translateY(1px);
-        }
+        .seal-stamp.stamped { opacity: 0.95; transform: rotate(-12deg) scale(1); }
 
-        /* 🤝 百官退朝按鈕 */
-        .next-turn-btn {
-            position: absolute;
-            bottom: 30px;
-            right: 35px;
-            width: 250px;
-            height: 60px;
-            background-image: url('images/btn_next_turn_normal.png');
-            z-index: 50;
-        }
-        .next-turn-btn:hover {
-            background-image: url('images/btn_next_turn_hover.png');
-        }
-        .next-turn-btn:active {
-            background-image: url('images/btn_next_turn_click.png');
-            transform: translateY(2px);
+        /* ==========================================================================
+           5. 大臣卡牌選取區
+           ========================================================================== */
+        .advisors-container { position: absolute; top: 370px; right: 35px; width: 700px; display: flex; justify-content: space-between; z-index: 40; }
+        .advisor-slot { width: 210px; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+        .advisor-card-wrapper { background-image: url('images/card_jade_slot.png'); background-size: 100% 100%; width: 180px; height: 234px; position: relative; border-radius: 6px; overflow: hidden; margin-bottom: 12px; transition: all 0.2s ease; box-shadow: 0 8px 15px rgba(0,0,0,0.5); }
+        .advisor-avatar-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2; }
+        .advisor-frame-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-image: url('images/card_advisor_frame_normal.png'); background-size: 100% 100%; z-index: 3; pointer-events: none; }
+        .advisor-slot:hover .advisor-card-wrapper, .advisor-slot.selected .advisor-card-wrapper { transform: translateY(-8px); box-shadow: 0 12px 25px rgba(243, 175, 43, 0.4); }
+        .advisor-slot:hover .advisor-frame-layer, .advisor-slot.selected .advisor-frame-layer { background-image: url('images/card_advisor_frame_hover.png'); }
+         
+        .advisor-label { 
+            font-size: 16px; font-weight: bold; color: #ffe699; text-shadow: 1px 2px 4px #000; 
+            margin-top: -14px; 
+            text-align: center;
+            line-height: 1.4;
         }
 
         /* ==========================================================================
-           7. 裝飾性原件 (Decorative Elements)
+           6. 底部固定功能按鈕
            ========================================================================== */
-        /* 天子御批硃砂紅印章 */
-        .seal-stamp {
-            position: absolute;
-            bottom: 50px;
-            right: 80px;
-            width: 120px;
-            height: 120px;
-            background-image: url('images/seal_emperor_approval.png');
-            background-size: contain;
-            background-repeat: no-repeat;
-            opacity: 0.9;
-            transform: rotate(-10deg); /* 帶有一點點天然的不規則傾斜 */
-            pointer-events: none; /* 防止擋住按鈕點擊 */
-            z-index: 46;
-            display: none; /* 由 JS 在點擊批准後動態觸發顯示 */
+        .chronicle-anchor {
+            position: absolute; bottom: 35px; left: 35px; width: 180px; height: 45px;
+            background-image: url('images/btn_chronicle_normal.png'); z-index: 50;
+            font-family: "KaiTi", "DFKai-SB", "BiauKai", serif; 
+            font-size: 16px; font-weight: bold; color: #ffeba7; letter-spacing: 2px;
+            display: flex; justify-content: center; align-items: center; text-shadow: 1px 1px 2px #000; padding-bottom: 2px;
         }
+        .chronicle-anchor:hover { background-image: url('images/btn_chronicle_hover.png'); color: #fff; }
+        .chronicle-anchor:active { background-image: url('images/btn_chronicle_click.png'); transform: translateY(2px); }
+
+        /* ==========================================================================
+           7. 政策影響報告分析視窗系統
+           ========================================================================== */
+        .report-board-popup {
+            position: absolute; top: 100px; left: 245px; width: 660px; height: 500px;
+            background-image: url('images/bg_report_board.png'); background-size: 100% 100%;
+            z-index: 99; display: none; flex-direction: column; align-items: center; padding: 55px 60px 40px 60px; box-sizing: border-box;
+            box-shadow: 0 30px 70px rgba(0,0,0,0.9);
+            animation: popupFade 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes popupFade { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+        .report-title { font-family: "KaiTi", "DFKai-SB", "BiauKai", serif; font-size: 26px; font-weight: bold; color: #8a1f11; margin-bottom: 15px; letter-spacing: 2px; }
+        .report-summary { color: #2b1a0f; font-size: 15px; font-weight: bold; line-height: 1.6; text-align: center; margin-bottom: 25px; }
+         
+        .impact-list { width: 85%; background: rgba(43, 26, 15, 0.08); border-radius: 6px; padding: 15px; box-sizing: border-box; margin-bottom: 20px; }
+        .impact-item { display: flex; justify-content: space-between; font-size: 15px; font-weight: bold; color: #3a2212; margin: 8px 0; }
+        .impact-value.plus { color: #b82c16; } 
+        .impact-value.minus { color: #3ca85c; }
+
+        .btn-next-turn-confirm {
+            width: 250px; height: 60px; background-image: url('images/btn_next_turn_normal.png');
+            font-family: "KaiTi", "DFKai-SB", "BiauKai", serif; 
+            font-size: 18px; font-weight: bold; color: #ffffff; letter-spacing: 3px;
+            display: flex; justify-content: center; align-items: center; text-shadow: 1px 1px 2px #000; padding-bottom: 4px; box-sizing: border-box;
+        }
+        .btn-next-turn-confirm:hover { background-image: url('images/btn_next_turn_hover.png'); color: #9fff9f; }
+        .btn-next-turn-confirm:active { background-image: url('images/btn_next_turn_click.png'); transform: translateY(2px); }
+
     </style>
 </head>
 <body>
+
+    <div id="loading-screen">
+        <div class="loading-text">大華帝國皇朝盛世，正待陛下臨朝...</div>
+        <button class="btn-game-start" onclick="enterCourt()">登基臨朝</button>
+    </div>
 
     <div class="game-stage">
 
         <div class="top-hud">
             <div class="stat-item politics">
-                <div class="stat-text-group">
-                    <span>政治: <span id="val-politics">60</span></span>
-                </div>
-                <div class="stat-bar-container">
-                    <div class="stat-bar-fill" id="bar-politics" style="width: 60%;"></div>
-                </div>
+                <div class="stat-text-group"><span>政治: <span id="val-politics">60</span></span></div>
+                <div class="stat-bar-container"><div class="stat-bar-fill" id="bar-politics" style="width: 60%;"></div></div>
             </div>
             <div class="stat-item economy">
-                <div class="stat-text-group">
-                    <span>經濟: <span id="val-economy">50</span></span>
-                </div>
-                <div class="stat-bar-container">
-                    <div class="stat-bar-fill" id="bar-economy" style="width: 50%;"></div>
-                </div>
+                <div class="stat-text-group"><span>經濟: <span id="val-economy">50</span></span></div>
+                <div class="stat-bar-container"><div class="stat-bar-fill" id="bar-economy" style="width: 50%;"></div></div>
             </div>
             <div class="stat-item popularity">
-                <div class="stat-text-group">
-                    <span>民心: <span id="val-popularity">65</span></span>
-                </div>
-                <div class="stat-bar-container">
-                    <div class="stat-bar-fill" id="bar-popularity" style="width: 65%;"></div>
-                </div>
+                <div class="stat-text-group"><span>民心: <span id="val-popularity">50</span></span></div>
+                <div class="stat-bar-container"><div class="stat-bar-fill" id="bar-popularity" style="width: 50%;"></div></div>
             </div>
             <div class="stat-item defense">
-                <div class="stat-text-group">
-                    <span>國防: <span id="val-defense">45</span></span>
-                </div>
-                <div class="stat-bar-container">
-                    <div class="stat-bar-fill" id="bar-defense" style="width: 45%;"></div>
-                </div>
+                <div class="stat-text-group"><span>國防: <span id="val-defense">45</span></span></div>
+                <div class="stat-bar-container"><div class="stat-bar-fill" id="bar-defense" style="width: 45%;"></div></div>
             </div>
             <div class="stat-item culture">
-                <div class="stat-text-group">
-                    <span>文化: <span id="val-culture">55</span></span>
-                </div>
-                <div class="stat-bar-container">
-                    <div class="stat-bar-fill" id="bar-culture" style="width: 55%;"></div>
-                </div>
+                <div class="stat-text-group"><span>文化: <span id="val-culture">55</span></span></div>
+                <div class="stat-bar-container"><div class="stat-bar-fill" id="bar-culture" style="width: 55%;"></div></div>
             </div>
             <div class="stat-item round">
-                <div class="stat-text-group">
-                    <span id="game-round">大華元年</span>
-                </div>
+                <div class="stat-text-group"><span>大華元年</span></div>
             </div>
         </div>
 
         <div class="emperor-section">
-            <div class="emperor-portrait"></div>
+            <div class="emperor-portrait-container">
+                <div class="emperor-avatar"></div>
+                <div class="emperor-frame"></div>
+            </div>
             <div class="emperor-requirement-box">
-                <div style="font-weight: bold; margin-bottom: 5px;">【天子聖旨】</div>
-                <div id="emperor-text">邊關戰事吃緊，急需充實軍備與糧草。各愛卿有何良策？</div>
-            </div>
-        </div>
-
-        <div class="advisors-container">
-            <div class="advisor-slot" onclick="selectAdvisor(this, '飛')">
-                <div class="advisor-card">
-                    <div class="advisor-info">
-                        <strong>岳飛</strong><br>大將軍
-                    </div>
-                </div>
-            </div>
-            <div class="advisor-slot selected" onclick="selectAdvisor(this, '居正')">
-                <div class="advisor-card">
-                    <div class="advisor-info">
-                        <strong>張居正</strong><br>內閣首輔
-                    </div>
-                </div>
-            </div>
-            <div class="advisor-slot" onclick="selectAdvisor(this, '徵')">
-                <div class="advisor-card">
-                    <div class="advisor-info">
-                        <strong>魏徵</strong><br>諫議大夫
-                    </div>
-                </div>
+                <div style="font-weight: bold; color: #8a1f11; margin-bottom: 6px;">【天子聖旨】</div>
+                <div>邊關戰事吃緊，急需充實軍備與糧草。各愛卿有何良策？</div>
             </div>
         </div>
 
         <div class="proposal-scroll-popup">
-            <div id="proposal-text" style="line-height: 1.6; font-weight: 600;">
-                <span style="font-size: 18px; font-weight: bold;">【奏摺】</span><br>
-                <span id="proposal-content">臣張居正啟奏：推行「一條鞭法」，整頓田賦，計畝徵銀。此法可使大華國庫稅收翻倍，充實邊防軍費。</span>
+            <div class="proposal-text-container">
+                <div class="title">【奏摺】</div>
+                <span id="proposal-content">臣張居正啟奏：推行「一條鞭法」，整頓田賦，計畝徵銀。此法可使大華國庫稅收翻倍，充實邊防軍費.</span>
             </div>
-            <button class="action-confirm-btn" onclick="approveProposal()"></button>
+            <button class="action-confirm-btn" onclick="approveProposal()">批准</button>
             <div class="seal-stamp" id="approval-seal"></div>
         </div>
 
-        <button class="chronicle-anchor" title="開啟起居注"></button>
-        <button class="next-turn-btn" title="進入下一回合"></button>
+        <div class="advisors-container">
+            <div class="advisor-slot" onclick="selectAdvisor(this, '飛')">
+                <div class="advisor-card-wrapper">
+                    <div class="advisor-avatar-layer"></div>
+                    <div class="advisor-frame-layer"></div>
+                </div>
+                <div class="advisor-label">岳飛</div>
+            </div>
+             
+            <div class="advisor-slot selected" onclick="selectAdvisor(this, '居正')">
+                <div class="advisor-card-wrapper">
+                    <div class="advisor-avatar-layer"></div>
+                    <div class="advisor-frame-layer"></div>
+                </div>
+                <div class="advisor-label">張居正</div>
+            </div>
+             
+            <div class="advisor-slot" onclick="selectAdvisor(this, '徵')">
+                <div class="advisor-card-wrapper">
+                    <div class="advisor-avatar-layer"></div>
+                    <div class="advisor-frame-layer"></div>
+                </div>
+                <div class="advisor-label">魏徵</div>
+            </div>
+        </div>
+
+        <button class="chronicle-anchor">起居注</button>
+
+        <div class="report-board-popup" id="report-board">
+            <div class="report-title">【御批國策影響分析】</div>
+            <div class="report-summary" id="report-text">
+                吾皇英明！批閱此國策成功推行，<br>內閣與六部已通令天下，此舉對國力之變動如下：
+            </div>
+            <div class="impact-list" id="impact-data">
+                </div>
+            <button class="btn-next-turn-confirm" onclick="nextTurn()">百官退朝</button>
+        </div>
 
     </div>
 
     <script>
-        const proposals = {
-            '飛': '臣岳飛啟奏：郾城大捷，金兵士氣已潰！懇請陛下賜予軍餉十萬兩，臣定當直搗黃龍，迎回聖駕，光復大華河山！',
-            '居正': '臣張居正啟奏：推行「一條鞭法」，整頓田賦，計畝徵銀。此法可使大華國庫稅收翻倍，充實邊防軍費。',
-            '徵': '臣魏徵啟奏：居安思危，戒奢以儉。近來宮廷營造奢華，民心偶有不穩，懇請陛下罷止不急之務，廣開言路。'
+        let currentStats = { politics: 60, economy: 50, popularity: 50, defense: 45, culture: 55 };
+
+        const gameData = {
+            '飛': {
+                text: '臣岳飛啟奏：郾城大捷，金兵士氣已潰！懇請陛下賜予軍餉十萬兩，臣定當直搗黃龍，迎回聖駕，光復大華河山！',
+                impact: { politics: 5, economy: -20, popularity: 15, defense: 30, culture: 0 },
+                summary: '陛下支持岳將軍北伐！大華軍威大振，民心激昂；然十萬兩軍餉調撥亦使國庫面臨巨大考驗。'
+            },
+            '居正': {
+                text: '臣張居正啟奏：推行「一條鞭法」，整頓田賦，計畝徵銀。此法可使大華國庫稅收翻倍，充實邊防軍費。',
+                impact: { politics: 20, economy: 30, popularity: -10, defense: 10, culture: 5 },
+                summary: '一條鞭法強力推行！朝廷清丈田畝使財政與政治效率大幅暴增，然地方豪強與部分百姓短時間內多有怨言。'
+            },
+            '徵': {
+                text: '臣魏徵啟奏：居安思危，戒奢以儉。近來宮廷營造奢華，民心偶有不穩，懇請陛下罷止不急之務，廣開言路。',
+                impact: { politics: 15, economy: 10, popularity: 25, defense: -5, culture: 15 },
+                summary: '陛下納諫罷止奢華營造！天下文人無不歌功頌德，民心大悅、文化昌盛，唯國防整修因而稍有延宕。'
+            }
         };
 
+        let activeAdvisor = '居正';
+
+        function enterCourt() {
+            const loader = document.getElementById('loading-screen');
+            if (loader) {
+                loader.style.opacity = '0';
+                loader.style.visibility = 'hidden';
+                setTimeout(() => { 
+                    loader.style.display = 'none'; 
+                }, 500);
+            }
+        }
+
         function selectAdvisor(element, name) {
-            document.querySelectorAll('.advisor-slot').forEach(slot => {
-                slot.classList.remove('selected');
-            });
+            document.querySelectorAll('.advisor-slot').forEach(slot => slot.classList.remove('selected'));
             element.classList.add('selected');
-            
-            document.getElementById('proposal-content').innerText = proposals[name];
-            document.getElementById('approval-seal').style.display = 'none';
+             
+            activeAdvisor = name;
+            document.getElementById('proposal-content').innerText = gameData[name].text;
+            document.getElementById('approval-seal').classList.remove('stamped'); 
         }
 
         function approveProposal() {
             const seal = document.getElementById('approval-seal');
-            seal.style.display = 'block';
+            seal.classList.add('stamped');
+             
+            setTimeout(() => {
+                showReportBoard();
+            }, 600);
+        }
+
+        function showReportBoard() {
+            const data = gameData[activeAdvisor];
+            document.getElementById('report-text').innerHTML = `<strong>【批閱奏摺分析】</strong><br>${data.summary}`;
+             
+            let impactHtml = '';
+            const chineseMap = { politics: '政治', economy: '經濟', popularity: '民心', defense: '國防', culture: '文化' };
+             
+            for (let key in data.impact) {
+                let val = data.impact[key];
+                currentStats[key] = Math.max(0, Math.min(100, currentStats[key] + val));
+                 
+                if (val >= 0) {
+                    impactHtml += `<div class="impact-item"><span>${chineseMap[key]}變動</span><span class="impact-value plus">＋${val}</span></div>`;
+                } else {
+                    impactHtml += `<div class="impact-item"><span>${chineseMap[key]}變動</span><span class="impact-value minus">減 ${Math.abs(val)}</span></div>`;
+                }
+            }
+             
+            document.getElementById('impact-data').innerHTML = impactHtml;
+            updateHUD(); 
+             
+            document.getElementById('report-board').style.display = 'flex';
+        }
+
+        function updateHUD() {
+            for (let key in currentStats) {
+                // 👑 完美修復：同步更新數值與進度條長度
+                const valElem = document.getElementById(`val-${key}`);
+                if (valElem) {
+                    valElem.innerText = currentStats[key];
+                }
+                const barElem = document.getElementById(`bar-${key}`);
+                if (barElem) {
+                    barElem.style.width = `${currentStats[key]}%`;
+                }
+            }
+        }
+
+        function nextTurn() {
+            document.getElementById('report-board').style.display = 'none';
+            document.getElementById('approval-seal').classList.remove('stamped');
         }
     </script>
 </body>
